@@ -1,26 +1,25 @@
-# 使用官方 Python 3.11 的轻量版镜像
 FROM python:3.11-slim
 
-LABEL maintainer="Evil0ctal"
+LABEL maintainer="douyin-down-api V5.0"
 
-# 设置非交互模式，避免 Docker 构建时的交互问题
 ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=Asia/Shanghai
 
-# 设置工作目录
 WORKDIR /app
 
-# 复制应用代码到容器
-COPY . /app
-
-# 使用 Aliyun 镜像源加速 pip
-RUN pip install -i https://mirrors.aliyun.com/pypi/simple/ -U pip \
-    && pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/
+# 先复制依赖文件，利用 Docker 缓存
+COPY requirements.txt .
 
 # 安装依赖
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install -i https://mirrors.aliyun.com/pypi/simple/ -U pip \
+    && pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/ \
+    && pip install --no-cache-dir -r requirements.txt
 
-# 确保启动脚本可执行
-RUN chmod +x start.sh
+# 复制应用代码
+COPY . .
 
-# 设置容器启动命令
-CMD ["./start.sh"]
+# 暴露端口（默认8000，可通过环境变量修改）
+EXPOSE 8000
+
+# 启动
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "info"]

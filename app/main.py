@@ -1,66 +1,33 @@
 # ==============================================================================
-# Copyright (C) 2021 Evil0ctal
-#
-# This file is part of the Douyin_TikTok_Download_API project.
-#
-# This project is licensed under the Apache License 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at:
-# http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-# ==============================================================================
-# 　　　　 　　  ＿＿
-# 　　　 　　 ／＞　　フ
-# 　　　 　　| 　_　 _ l
-# 　 　　 　／` ミ＿xノ
-# 　　 　 /　　　 　 |       Feed me Stars ⭐ ️
-# 　　　 /　 ヽ　　 ﾉ
-# 　 　 │　　|　|　|
-# 　／￣|　　 |　|　|
-# 　| (￣ヽ＿_ヽ_)__)
-# 　＼二つ
-# ==============================================================================
-#
-# Contributor Link:
-# - https://github.com/Evil0ctal
-# - https://github.com/Johnserf-Seed
-#
+# douyin-down-api - V5.0
+# 支持抖音4K无水印视频解析 + 外链播放
+# Based on: https://github.com/Evil0ctal/Douyin_TikTok_Download_API
 # ==============================================================================
 
-
-# FastAPI APP
 import uvicorn
+import os
+import yaml
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
 from app.api.router import router as api_router
 
-# PyWebIO APP
-from app.web.app import MainView
-from pywebio.platform.fastapi import asgi_app
-
-# OS
-import os
-
-# YAML
-import yaml
-
 # Load Config
-
-# 读取上级再上级目录的配置文件
 config_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'config.yaml')
 with open(config_path, 'r', encoding='utf-8') as file:
     config = yaml.safe_load(file)
-
 
 Host_IP = config['API']['Host_IP']
 Host_Port = config['API']['Host_Port']
 
 # API Tags
 tags_metadata = [
+    {
+        "name": "Douyin-Enhanced-API",
+        "description": "**(抖音增强API - 4K无水印解析/视频代理播放/状态监控)**",
+    },
     {
         "name": "Hybrid-API",
         "description": "**(混合数据接口/Hybrid-API data endpoints)**",
@@ -91,57 +58,78 @@ tags_metadata = [
     },
 ]
 
-version = config['API']['Version']
-update_time = config['API']['Update_Time']
-environment = config['API']['Environment']
+version = "V5.0.0"
+update_time = "2025/06/10"
+environment = config.get('API', {}).get('Environment', 'Demo')
 
 description = f"""
-### [中文]
+### douyin-down-api
 
-#### 关于
-- **Github**: [Douyin_TikTok_Download_API](https://github.com/Evil0ctal/Douyin_TikTok_Download_API)
+#### 功能
+- **4K无水印解析**: 自动识别最高画质，提取无水印直链
+- **外链播放**: 通过代理端点，可在任意网站通过 `<video>` 标签播放
+- **多清晰度选择**: 返回所有可用清晰度（480P ~ 4K+）
+- **API状态监控**: 实时查看服务运行状态
+
+#### 核心端点
+- `GET /api/douyin/parse_video?url=DOUYIN_URL` - 解析视频获取4K无水印地址
+- `GET /api/douyin/play?url=VIDEO_CDN_URL` - 代理播放（支持CORS外链）
+- `GET /api/douyin/status` - API服务状态
+
+#### 版本
 - **版本**: `{version}`
 - **更新时间**: `{update_time}`
 - **环境**: `{environment}`
-- **文档**: [API Documentation](https://douyin.wtf/docs)
-#### 备注
-- 本项目仅供学习交流使用，不得用于违法用途，否则后果自负。
-- 如果你不想自己部署，可以直接使用我们的在线API服务：[Douyin_TikTok_Download_API](https://douyin.wtf/docs)
-- 如果你需要更稳定以及更多功能的API服务，可以使用付费API服务：[TikHub API](https://api.tikhub.io/)
-
-### [English]
-
-#### About
-- **Github**: [Douyin_TikTok_Download_API](https://github.com/Evil0ctal/Douyin_TikTok_Download_API)
-- **Version**: `{version}`
-- **Last Updated**: `{update_time}`
-- **Environment**: `{environment}`
-- **Documentation**: [API Documentation](https://douyin.wtf/docs)
-#### Note
-- This project is for learning and communication only, and shall not be used for illegal purposes, otherwise the consequences shall be borne by yourself.
-- If you do not want to deploy it yourself, you can directly use our online API service: [Douyin_TikTok_Download_API](https://douyin.wtf/docs)
-- If you need a more stable and feature-rich API service, you can use the paid API service: [TikHub API](https://api.tikhub.io)
+- **API文档**: `/docs`
 """
 
-docs_url = config['API']['Docs_URL']
-redoc_url = config['API']['Redoc_URL']
+docs_url = config.get('API', {}).get('Docs_URL', '/docs')
+redoc_url = config.get('API', {}).get('Redoc_URL', '/redoc')
 
 app = FastAPI(
-    title="Douyin TikTok Download API",
+    title="douyin-down-api",
     description=description,
     version=version,
     openapi_tags=tags_metadata,
-    docs_url=docs_url,  # 文档路径
-    redoc_url=redoc_url,  # redoc文档路径
+    docs_url=docs_url,
+    redoc_url=redoc_url,
+)
+
+# CORS - 允许外链播放
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # API router
 app.include_router(api_router, prefix="/api")
 
-# PyWebIO APP
-if config['Web']['PyWebIO_Enable']:
-    webapp = asgi_app(lambda: MainView().main_view())
-    app.mount("/", webapp)
+# Frontend HTML path
+FRONTEND_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'frontend')
+
+
+@app.get("/", response_class=HTMLResponse)
+async def index():
+    """Serve the Sanity-style frontend"""
+    html_path = os.path.join(FRONTEND_PATH, 'index.html')
+    if os.path.exists(html_path):
+        with open(html_path, 'r', encoding='utf-8') as f:
+            return HTMLResponse(content=f.read())
+    return HTMLResponse(content="""
+    <html><body style="background:#0b0b0b;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif">
+    <p>Frontend not found. Please ensure frontend/index.html exists.</p>
+    </body></html>
+    """)
+
+
+# Static files
+static_dir = os.path.join(FRONTEND_PATH, 'static')
+if os.path.exists(static_dir):
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
 
 if __name__ == '__main__':
     uvicorn.run(app, host=Host_IP, port=Host_Port)

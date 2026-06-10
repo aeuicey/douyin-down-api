@@ -5,6 +5,7 @@ from app.api.endpoints import (
     douyin_web,
     bilibili_web,
     hybrid_parsing, ios_shortcut, download,
+    douyin_enhanced,
 )
 
 router = APIRouter()
@@ -15,6 +16,7 @@ router.include_router(tiktok_app.router, prefix="/tiktok/app", tags=["TikTok-App
 
 # Douyin routers
 router.include_router(douyin_web.router, prefix="/douyin/web", tags=["Douyin-Web-API"])
+router.include_router(douyin_enhanced.router, prefix="/douyin", tags=["Douyin-Enhanced-API"])
 
 # Bilibili routers
 router.include_router(bilibili_web.router, prefix="/bilibili/web", tags=["Bilibili-Web-API"])

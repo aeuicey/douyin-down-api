@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>douyin-down-api — 抖音无水印视频解析</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23f36458'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='%230b0b0b' font-family='sans-serif'>4K</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #0b0b0b;
+    --canvas-soft: #212121;
+    --canvas-light: #ffffff;
+    --canvas-paper: #ededed;
+    --on-primary: #ffffff;
+    --ink: #0b0b0b;
+    --ink-soft: #212121;
+    --graphite: #353535;
+    --mute: #797979;
+    --ash: #b9b9b9;
+    --hairline: #ededed;
+    --hairline-soft: #353535;
+    --brand: #f36458;
+    --brand-deep: #dd0000;
+    --success: #37cd84;
+    --link-blue: #0052ef;
+    --link-blue-soft: #55beff;
+    --spacing-xs: 8px;
+    --spacing-sm: 12px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-xxl: 48px;
+    --spacing-section: 64px;
+    --spacing-section-lg: 96px;
+    --rounded-app-xs: 3px;
+    --rounded-app-md: 5px;
+    --rounded-app-lg: 6px;
+    --rounded-marketing: 12px;
+    --rounded-full: 99999px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--canvas);
+    color: var(--on-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Navbar */
+  .nav-bar {
+    background: var(--canvas);
+    border-bottom: 1px solid var(--hairline-soft);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--spacing-lg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+  }
+  .brand-dot {
+    width: 12px; height: 12px;
+    background: var(--brand);
+    border-radius: var(--rounded-full);
+    display: inline-block;
+  }
+  .brand-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--on-primary);
+    letter-spacing: -0.16px;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+  }
+  .nav-links a {
+    color: var(--ash);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--on-primary); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+  .btn-primary {
+    background: var(--canvas-light);
+    color: var(--ink);
+    font-size: 16px;
+    padding: var(--spacing-sm) var(--spacing-lg);
+    border-radius: var(--rounded-full);
+    height: 44px;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-brand {
+    background: var(--brand);
+    color: var(--ink);
+    font-size: 16px;
+    padding: var(--spacing-sm) var(--spacing-xl);
+    border-radius: var(--rounded-full);
+    height: 48px;
+  }
+  .btn-brand:hover { opacity: 0.85; }
+  .btn-secondary {
+    background: var(--canvas-soft);
+    color: var(--ash);
+    font-size: 13px;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border-radius: var(--rounded-app-md);
+    height: 36px;
+  }
+  .btn-secondary:hover { color: var(--on-primary); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ash);
+    font-size: 13px;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border-radius: var(--rounded-full);
+    height: 36px;
+  }
+  .btn-sm {
+    font-size: 13px;
+    padding: 6px 12px;
+    height: 32px;
+    border-radius: var(--rounded-app-md);
+  }
+
+  /* Hero */
+  .hero {
+    padding: var(--spacing-section-lg) var(--spacing-lg) var(--spacing-section);
+    text-align: center;
+  }
+  .hero-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--mute);
+    margin-bottom: var(--spacing-lg);
+    letter-spacing: 0.5px;
+  }
+  .hero-title {
+    font-size: clamp(42px, 8vw, 72px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -2.88px;
+    margin-bottom: var(--spacing-lg);
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hero-subtitle {
+    font-size: 18px;
+    color: var(--ash);
+    max-width: 600px;
+    margin: 0 auto var(--spacing-xl);
+    letter-spacing: -0.18px;
+  }
+  .brand-accent { color: var(--brand); }
+  .mono-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* Container */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--spacing-lg);
+  }
+
+  /* Section */
+  .section {
+    padding: var(--spacing-section-lg) 0;
+  }
+  .section-dark { background: var(--canvas); }
+  .section-soft { background: var(--canvas-soft); }
+  .section-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--mute);
+    margin-bottom: var(--spacing-md);
+  }
+  .section-title {
+    font-size: 48px;
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -1.68px;
+    margin-bottom: var(--spacing-md);
+  }
+
+  /* Input Area */
+  .input-group {
+    display: flex;
+    gap: var(--spacing-sm);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .text-input {
+    flex: 1;
+    background: var(--canvas);
+    color: var(--ash);
+    border: 1px solid var(--ink-soft);
+    border-radius: var(--rounded-app-xs);
+    padding: var(--spacing-sm) var(--spacing-md);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    height: 44px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .text-input:focus {
+    border-color: var(--link-blue);
+    color: var(--on-primary);
+  }
+  .text-input::placeholder { color: var(--graphite); }
+
+  /* Status Cards */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--spacing-lg);
+  }
+  .status-card {
+    background: var(--canvas-soft);
+    padding: var(--spacing-xl);
+    border-radius: var(--rounded-marketing);
+    border: 1px solid var(--hairline-soft);
+  }
+  .status-card .mono-label {
+    display: block;
+    margin-bottom: var(--spacing-xs);
+  }
+  .status-value {
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: -0.32px;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: var(--rounded-full);
+    margin-right: 8px;
+  }
+  .status-dot.online { background: var(--success); }
+  .status-dot.offline { background: var(--brand-deep); }
+
+  /* Result Card */
+  .result-card {
+    background: var(--canvas-soft);
+    border-radius: var(--rounded-marketing);
+    border: 1px solid var(--hairline-soft);
+    overflow: hidden;
+    margin-top: var(--spacing-lg);
+  }
+  .result-header {
+    padding: var(--spacing-lg) var(--spacing-xl);
+    border-bottom: 1px solid var(--hairline-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .result-body {
+    padding: var(--spacing-xl);
+  }
+
+  /* Video Player */
+  .video-container {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    background: #000;
+    border-radius: var(--rounded-app-lg);
+    overflow: hidden;
+  }
+  .video-container video {
+    width: 100%;
+    display: block;
+    border-radius: var(--rounded-app-lg);
+  }
+
+  /* Quality Badges */
+  .quality-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-lg);
+  }
+  .quality-badge {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--rounded-app-md);
+    padding: var(--spacing-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .quality-badge:hover {
+    border-color: var(--ash);
+  }
+  .quality-badge.active {
+    border-color: var(--brand);
+    background: var(--canvas-soft);
+  }
+  .quality-badge .q-name {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.15px;
+    color: var(--on-primary);
+  }
+  .quality-badge .q-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--mute);
+    margin-top: 4px;
+  }
+
+  /* Info List */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-lg);
+  }
+  .info-item .mono-label {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .info-value {
+    font-size: 15px;
+    color: var(--ash);
+    letter-spacing: -0.15px;
+  }
+
+  /* Loading */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-xxl);
+    color: var(--mute);
+  }
+  .spinner {
+    width: 24px; height: 24px;
+    border: 2px solid var(--graphite);
+    border-top-color: var(--brand);
+    border-radius: var(--rounded-full);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-banner {
+    background: rgba(221, 0, 0, 0.1);
+    border: 1px solid var(--brand-deep);
+    color: var(--brand);
+    padding: var(--spacing-md);
+    border-radius: var(--rounded-app-lg);
+    margin-top: var(--spacing-lg);
+    font-size: 15px;
+  }
+
+  /* Embed Code */
+  .code-block {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--rounded-app-lg);
+    padding: var(--spacing-md);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--ash);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: var(--spacing-md);
+  }
+  .copy-btn {
+    background: var(--canvas-soft);
+    color: var(--ash);
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--rounded-app-md);
+    padding: 4px 12px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { color: var(--on-primary); border-color: var(--ash); }
+
+  /* Footer */
+  .footer {
+    background: var(--canvas);
+    border-top: 1px solid var(--hairline-soft);
+    padding: var(--spacing-section) var(--spacing-lg);
+    text-align: center;
+  }
+  .footer-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .footer-link {
+    color: var(--ash);
+    text-decoration: none;
+    font-size: 13px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: var(--spacing-lg);
+    right: var(--spacing-lg);
+    background: var(--success);
+    color: var(--ink);
+    padding: var(--spacing-sm) var(--spacing-lg);
+    border-radius: var(--rounded-full);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 999;
+    animation: fadeInUp 0.3s ease;
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 768px) {
+    .hero-title { font-size: 38px; letter-spacing: -1.14px; }
+    .section-title { font-size: 32px; }
+    .input-group { flex-direction: column; }
+    .status-grid { grid-template-columns: 1fr; }
+    .quality-grid { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav-bar">
+  <div class="nav-brand">
+    <span class="brand-dot"></span>
+    <span class="brand-name">douyin-down-api</span>
+  </div>
+  <div class="nav-links">
+    <a href="#parse">解析视频</a>
+    <a href="#status">API状态</a>
+    <a href="/docs" target="_blank">API文档</a>
+  </div>
+  <a href="/docs" target="_blank" class="btn btn-secondary">API Docs →</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <p class="hero-eyebrow">DOUYIN 4K DOWNLOAD API</p>
+  <h1 class="hero-title">
+    抖音<span class="brand-accent">4K</span>无水印<br>视频解析与播放
+  </h1>
+  <p class="hero-subtitle">
+    输入抖音视频链接，获取最高 <span class="brand-accent">4K</span> 画质无水印直链，
+    支持外链嵌入播放，适用于任何网站。
+  </p>
+  <div class="input-group" style="margin-top: var(--spacing-lg);">
+    <input type="text" class="text-input" id="videoUrl"
+           placeholder="粘贴抖音视频链接或分享文本..."
+           autocomplete="off">
+    <button class="btn btn-brand" onclick="parseVideo()" id="parseBtn">
+      解析视频
+    </button>
+  </div>
+</section>
+
+<!-- Results -->
+<div class="container" id="resultsContainer" style="display:none;">
+  <div id="loadingArea" class="loading" style="display:none;">
+    <div class="spinner"></div>
+    <span>正在解析视频...</span>
+  </div>
+  <div id="errorArea" class="error-banner" style="display:none;"></div>
+  <div id="resultArea" style="display:none;">
+    <!-- Player -->
+    <div class="video-container" style="margin-bottom: var(--spacing-lg);">
+      <video id="videoPlayer" controls playsinline></video>
+    </div>
+    <!-- Quality Selector -->
+    <p class="mono-label" style="margin-bottom: var(--spacing-sm);">选择清晰度</p>
+    <div class="quality-grid" id="qualityGrid"></div>
+    <!-- Info -->
+    <div class="info-grid" id="infoGrid" style="margin-top: var(--spacing-lg);"></div>
+    <!-- Embed Code -->
+    <p class="mono-label" style="margin-top: var(--spacing-xl); margin-bottom: var(--spacing-sm);">外链嵌入代码</p>
+    <div class="code-block" id="embedCode"></div>
+    <button class="copy-btn" onclick="copyEmbed()" style="margin-top: var(--spacing-sm);">复制代码</button>
+  </div>
+</div>
+
+<!-- Status Section -->
+<section class="section section-soft" id="status">
+  <div class="container">
+    <p class="section-eyebrow">SYSTEM STATUS</p>
+    <h2 class="section-title">API 服务状态</h2>
+    <div class="status-grid" id="statusGrid">
+      <div class="status-card">
+        <span class="mono-label">服务状态</span>
+        <div class="status-value">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusLabel">检查中...</span>
+        </div>
+      </div>
+      <div class="status-card">
+        <span class="mono-label">版本</span>
+        <div class="status-value" id="statusVersion">-</div>
+      </div>
+      <div class="status-card">
+        <span class="mono-label">运行时间</span>
+        <div class="status-value" id="statusUptime">-</div>
+      </div>
+      <div class="status-card">
+        <span class="mono-label">支持平台</span>
+        <div class="status-value" id="statusPlatforms">-</div>
+      </div>
+    </div>
+    <div id="statusFeatures" style="margin-top: var(--spacing-lg); display:flex; gap: var(--spacing-sm); flex-wrap:wrap;"></div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <p class="footer-text">douyin-down-api · V5.0.0 · FOR LEARNING ONLY</p>
+  <a href="/docs" class="footer-link">API Documentation</a>
+</footer>
+
+<script>
+let currentData = null;
+let currentQualityUrl = null;
+let hasUrlParam = false;
+
+// Auto parse URL parameter
+const urlParams = new URLSearchParams(window.location.search);
+const urlParam = urlParams.get('url');
+if (urlParam) {
+  document.getElementById('videoUrl').value = urlParam;
+  hasUrlParam = true;
+}
+
+// Fetch API status
+async function fetchStatus() {
+  try {
+    const res = await fetch('/api/douyin/status');
+    const json = await res.json();
+    const d = json.data;
+    
+    document.getElementById('statusLabel').textContent = d.status === 'running' ? '运行中' : '异常';
+    document.getElementById('statusDot').className = 'status-dot ' + (d.status === 'running' ? 'online' : 'offline');
+    document.getElementById('statusVersion').textContent = d.version;
+    document.getElementById('statusUptime').textContent = d.uptime;
+    document.getElementById('statusPlatforms').textContent = d.platforms.join(', ').toUpperCase();
+    
+    const featContainer = document.getElementById('statusFeatures');
+    featContainer.innerHTML = '';
+    d.features.forEach(f => {
+      const badge = document.createElement('span');
+      badge.style.cssText = 'background:var(--canvas);color:var(--ash);padding:6px 16px;border-radius:var(--rounded-full);font-size:13px;border:1px solid var(--hairline-soft);';
+      badge.textContent = '✦ ' + f;
+      featContainer.appendChild(badge);
+    });
+  } catch(e) {
+    document.getElementById('statusLabel').textContent = '离线';
+    document.getElementById('statusDot').className = 'status-dot offline';
+  }
+}
+
+// Parse video
+async function parseVideo() {
+  const url = document.getElementById('videoUrl').value.trim();
+  if (!url) return;
+  
+  const results = document.getElementById('resultsContainer');
+  const loading = document.getElementById('loadingArea');
+  const error = document.getElementById('errorArea');
+  const result = document.getElementById('resultArea');
+  const btn = document.getElementById('parseBtn');
+  
+  results.style.display = 'block';
+  loading.style.display = 'flex';
+  error.style.display = 'none';
+  result.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '解析中...';
+  
+  try {
+    const res = await fetch('/api/douyin/parse_video?url=' + encodeURIComponent(url));
+    const json = await res.json();
+    
+    if (json.code !== 200 || json.data.error) {
+      throw new Error(json.data?.error || '解析失败');
+    }
+    
+    currentData = json.data;
+    renderResult(json.data);
+    result.style.display = 'block';
+    
+    // Scroll to result
+    results.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    
+  } catch(e) {
+    error.textContent = '解析失败: ' + e.message;
+    error.style.display = 'block';
+  } finally {
+    loading.style.display = 'none';
+    btn.disabled = false;
+    btn.textContent = '解析视频';
+  }
+}
+
+function renderResult(data) {
+  const info = data.video_info;
+  const qualityList = data.quality_list || [];
+  
+  // Set best quality as default
+  if (data.play_url) {
+    currentQualityUrl = data.play_url;
+    document.getElementById('videoPlayer').src = data.play_url;
+    document.getElementById('videoPlayer').poster = info.cover || '';
+  }
+  
+  // Quality grid
+  const qGrid = document.getElementById('qualityGrid');
+  qGrid.innerHTML = '';
+  qualityList.forEach((q, idx) => {
+    const div = document.createElement('div');
+    div.className = 'quality-badge' + (idx === 0 ? ' active' : '');
+    div.innerHTML = `
+      <div class="q-name">${q.quality_name}</div>
+      <div class="q-meta">${q.gear_name || ''}</div>
+    `;
+    div.onclick = () => {
+      document.querySelectorAll('.quality-badge').forEach(b => b.classList.remove('active'));
+      div.classList.add('active');
+      currentQualityUrl = `/api/douyin/play?url=${encodeURIComponent(q.nwm_url)}`;
+      const player = document.getElementById('videoPlayer');
+      const currentTime = player.currentTime;
+      const wasPlaying = !player.paused;
+      player.src = currentQualityUrl;
+      player.currentTime = currentTime;
+      if (wasPlaying) player.play();
+      updateEmbedCode();
+    };
+    qGrid.appendChild(div);
+  });
+  
+  // Info grid
+  const infoGrid = document.getElementById('infoGrid');
+  const fields = [
+    ['视频ID', info.video_id],
+    ['描述', info.desc],
+    ['作者', info.author?.nickname || '-'],
+    ['播放量', formatNum(info.statistics?.digg_count || 0)],
+    ['评论数', formatNum(info.statistics?.comment_count || 0)],
+    ['分享数', formatNum(info.statistics?.share_count || 0)],
+  ];
+  infoGrid.innerHTML = fields.map(([k,v]) => `
+    <div class="info-item">
+      <span class="mono-label">${k}</span>
+      <div class="info-value">${v}</div>
+    </div>
+  `).join('');
+  
+  // Embed code
+  updateEmbedCode();
+}
+
+function updateEmbedCode() {
+  const playUrl = currentQualityUrl || '';
+  const origin = window.location.origin;
+  const fullUrl = playUrl.startsWith('http') ? playUrl : origin + playUrl;
+  const poster = currentData?.video_info?.cover || '';
+  document.getElementById('embedCode').textContent = 
+    `<video src="${fullUrl}" controls width="100%" style="max-width:720px" poster="${poster}"></video>`;
+}
+
+function copyEmbed() {
+  const code = document.getElementById('embedCode').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = '已复制到剪贴板';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2000);
+  });
+}
+
+function formatNum(n) {
+  if (n >= 10000) return (n/10000).toFixed(1) + 'w';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'k';
+  return n.toString();
+}
+
+// Init
+fetchStatus();
+setInterval(fetchStatus, 30000);
+
+// Auto-parse if URL param present
+if (hasUrlParam) {
+  setTimeout(parseVideo, 500);
+}
+
+// Enter key to parse
+document.getElementById('videoUrl').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') parseVideo();
+});
+</script>
+</body>
+</html>

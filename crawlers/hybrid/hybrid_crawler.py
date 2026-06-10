@@ -179,13 +179,22 @@ class HybridCrawler:
                 wm_video_url = f"https://aweme.snssdk.com/aweme/v1/playwm/?video_id={uri}&radio=1080p&line=0"
                 nwm_video_url_HQ = wm_video_url_HQ.replace('playwm', 'play')
                 nwm_video_url = f"https://aweme.snssdk.com/aweme/v1/play/?video_id={uri}&ratio=1080p&line=0"
+
+                # 提取多清晰度视频列表/Extract multi-quality video list
+                quality_list = self._extract_douyin_quality_list(data)
+
+                # 提取最高清4K无水印直链/Extract highest quality 4K no-watermark direct URL
+                best_quality = self._get_best_quality(quality_list)
+
                 api_data = {
                     'video_data':
                         {
                             'wm_video_url': wm_video_url,
                             'wm_video_url_HQ': wm_video_url_HQ,
                             'nwm_video_url': nwm_video_url,
-                            'nwm_video_url_HQ': nwm_video_url_HQ
+                            'nwm_video_url_HQ': nwm_video_url_HQ,
+                            'best_quality': best_quality,
+                            'quality_list': quality_list
                         }
                 }
             # 抖音图片数据处理/Douyin image data processing
@@ -298,6 +307,92 @@ class HybridCrawler:
         # 更新数据/Update data
         result_data.update(api_data)
         return result_data
+
+    @staticmethod
+    def _extract_douyin_quality_list(data: dict) -> list:
+        """
+        从抖音视频数据中提取多清晰度视频列表
+        
+        Args:
+            data: aweme_detail 数据
+            
+        Returns:
+            list: 按清晰度排序的视频质量列表
+        """
+        quality_list = []
+        video = data.get('video', {})
+        bit_rate_list = video.get('bit_rate', [])
+
+        if not bit_rate_list:
+            # 如果没有 bit_rate，至少返回 play_addr 的数据
+            play_addr = video.get('play_addr', {})
+            if play_addr:
+                quality_list.append({
+                    'quality': 'default',
+                    'quality_name': '默认',
+                    'quality_type': 0,
+                    'bit_rate': 0,
+                    'gear_name': '默认画质',
+                    'nwm_url': play_addr.get('url_list', [''])[0].replace('playwm', 'play') if play_addr.get('url_list') else '',
+                    'wm_url': play_addr.get('url_list', [''])[0] if play_addr.get('url_list') else '',
+                    'width': video.get('width', 0),
+                    'height': video.get('height', 0),
+                })
+            return quality_list
+
+        # 清晰度名称映射
+        quality_names = {
+            0: '默认',
+            2: '480P',
+            3: '540P', 
+            4: '720P',
+            5: '1080P',
+            10: '1080P HD',
+            20: '2K',
+            21: '2K+',
+            30: '4K',
+            40: '4K+',
+            50: 'HDR',
+        }
+
+        for item in bit_rate_list:
+            play_addr = item.get('play_addr', {})
+            url_list = play_addr.get('url_list', [])
+            nwm_url = url_list[0] if url_list else ''
+            wm_url = nwm_url.replace('/play/', '/playwm/') if nwm_url else ''
+
+            quality_type = item.get('quality_type', 0)
+            quality_info = {
+                'quality': f'quality_{quality_type}',
+                'quality_name': quality_names.get(quality_type, f'画质{quality_type}'),
+                'quality_type': quality_type,
+                'bit_rate': item.get('bit_rate', 0),
+                'gear_name': item.get('gear_name', ''),
+                'nwm_url': nwm_url,
+                'wm_url': wm_url,
+                'width': play_addr.get('width', 0),
+                'height': play_addr.get('height', 0),
+            }
+            quality_list.append(quality_info)
+
+        # 按 quality_type 降序排列（最高清在前）
+        quality_list.sort(key=lambda x: x['quality_type'], reverse=True)
+        return quality_list
+
+    @staticmethod
+    def _get_best_quality(quality_list: list) -> dict:
+        """
+        从质量列表中获取最佳质量（4K无水印直链）
+        
+        Args:
+            quality_list: 质量列表
+            
+        Returns:
+            dict: 最佳质量信息，如果没有则返回空字典
+        """
+        if not quality_list:
+            return {}
+        return quality_list[0]  # 已按 quality_type 降序排列
 
     async def main(self):
         # 测试混合解析单一视频接口/Test hybrid parsing single video endpoint
